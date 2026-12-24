@@ -2,7 +2,6 @@
 // (saveOffline in abc-balloon-pop.html); this only hands them back.
 // Every game on eric-birdsall.github.io shares one set of caches, so only ever touch CACHE.
 const CACHE = 'abc-balloon-pop';
-const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -27,7 +26,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || req.cache === 'reload') return; // 'reload' is saveOffline downloading
   if (req.mode === 'navigate') {
     if (/\/(index\.html|abc-balloon-pop\.html)?$/.test(url.pathname)) e.respondWith(page(req));
-  } else if (url.origin === location.origin || FONTS.includes(url.origin)) {
+  } else if (url.origin === location.origin) {
     e.respondWith(saved(req).then(r => r || fetch(req)));
   }
 });
