@@ -238,14 +238,15 @@
   // phrase key to [start, duration] in seconds. Lines are {text, keys}; the text is the
   // device-voice fallback when the clips aren't available (e.g. opened via file://).
   let clips = null, clipBuf = null, sources = [], timers = [];
+  const VOICE_VERSION = 2; // raise it whenever the voice files change, so browsers don't mix old and new
   const voiceSets = {};
   function loadVoice(tag = S.voice) {
     if (!voiceSets[tag]) {
       voiceSets[tag] = (async () => {
         try {
           const [map, bytes] = await Promise.all([
-            fetch(`voice-${tag}.json`).then(r => (r.ok ? r.json() : Promise.reject())),
-            fetch(`voice-${tag}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())),
+            fetch(`voice-${tag}.json?v=${VOICE_VERSION}`).then(r => (r.ok ? r.json() : Promise.reject())),
+            fetch(`voice-${tag}.mp3?v=${VOICE_VERSION}`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())),
           ]);
           const a = audio(); if (!a) return null;
           const buf = await new Promise((res, rej) => a.decodeAudioData(bytes, res, rej));

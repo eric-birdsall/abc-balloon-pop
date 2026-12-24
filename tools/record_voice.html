@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>ABC Balloon Pop voice</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 0 20px 80px; }
+  header { position: sticky; top: 0; z-index: 1; background: Canvas; padding: 16px 0 12px; border-bottom: 1px solid #8886; }
+  h1 { font-size: 22px; margin: 0 0 8px; } h2 { font-size: 17px; margin: 28px 0 6px; }
+  button, select { font: inherit; padding: 6px 14px; cursor: pointer; }
+  button:disabled { cursor: default; }
+  textarea { font: inherit; width: 100%; box-sizing: border-box; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+  progress { width: 100%; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #8883; }
+  .row span { flex: 1; } .row small { opacity: .7; }
+  .row.odd small { color: #d33; opacity: 1; } .row.on { background: #fd06; }
+  #message { min-height: 1.5em; } .bad { color: #d33; }
+</style>
+<header>
+  <h1>ABC Balloon Pop voice</h1>
+  <div class="bar">
+    <label>Recording the <select id="tag"><option value="f">female</option><option value="m">male</option></select> voice</label>
+    <label>with <select id="voice"></select></label>
+  </div>
+  <progress id="progress"></progress>
+  <div class="bar">
+    <button id="sample">Try 5 lines</button>
+    <button id="all">Record everything left</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="listen">Play all</button>
+    <button id="use">Use in the game</button>
+  </div>
+  <div id="message" role="status"></div>
+</header>
+<p><label>Vibe: how it should sound<br><textarea id="vibe" rows="3"></textarea></label></p>
+<main></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const VIBE = 'Warm, cheerful preschool teacher talking to one 4-year-old. Friendly and natural, never sing-song or exaggerated. Slightly slow, very clear pronunciation. Say only the words in the script.';
+const PICK = { f: 'marin', m: 'cedar' };
+const SAMPLE = ['hello', 'l_b', 'find_g', 'ask_giraffe', 'praise0'];
+const AT_ONCE = 4;
+let data, working = false, stopping = false, playing = 0;
+const rows = {}, audio = new Audio();
+const tag = () => $('tag').value;
+const clips = () => data.clips[tag()];
+function say(text, bad = false) { $('message').textContent = text; $('message').classList.toggle('bad', bad); }
+
+function refresh() {
+  const total = data.phrases.length, have = Object.keys(clips()).length;
+  Object.assign($('progress'), { max: total, value: have });
+  for (const { key } of data.phrases) {
+    const { row, note, play, rec } = rows[key], s = clips()[key], odd = data.odd[tag()].includes(key);
+    row.classList.toggle('odd', odd);
+    note.textContent = s ? `${s.toFixed(1)} s${odd ? ' · odd length, listen' : ''}` : '';
+    play.disabled = !s;
+    rec.textContent = s ? 'Redo' : 'Record';
+    rec.disabled = working;
+  }
+  $('all').textContent = have < total ? `Record the ${total - have} left` : 'All recorded';
+  $('all').disabled = working || have === total;
+  $('use').disabled = working || have < total;
+  $('listen').disabled = !have;
+  $('sample').disabled = $('tag').disabled = $('voice').disabled = $('vibe').disabled = working;
+  $('stop').disabled = !working && !playing;
+}
+async function post(path, body) {
+  let reply;
+  try { reply = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new Error("The recorder isn't answering. Is it still running?"); }
+  const out = await reply.json();
+  if (!reply.ok) throw new Error(out.error);
+  return out;
+}
+async function record(keys) {
+  if (working || !keys.length) return false;
+  working = true; stopping = false;
+  const t = tag(), voice = $('voice').value, vibe = $('vibe').value, queue = [...keys];
+  let done = 0, error = '';
+  say(`Recording ${keys.length}…`); refresh();
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    while (queue.length && !stopping && !error) {
+      const key = queue.shift();
+      try {
+        const r = await post('/api/record', { tag: t, key, voice, vibe });
+        data.clips[t][key] = r.seconds;
+        data.odd[t] = data.odd[t].filter((k) => k !== key).concat(r.odd ? key : []);
+        say(`Recorded ${++done} of ${keys.length}`);
+      } catch (e) { error = e.message; }
+      refresh();
+    }
+  }));
+  working = false;
+  if (error) say(error, true); else say(stopping ? `Stopped after ${done}.` : `Recorded ${done}.`);
+  refresh();
+  return !error && !stopping;
+}
+// Plays clips one after another, marking the one you hear.
+async function listen(keys) {
+  const me = ++playing;
+  refresh();
+  for (const key of keys) {
+    const { row } = rows[key];
+    row.classList.add('on');
+    if (keys.length > 1) row.scrollIntoView({ block: 'center' });
+    audio.src = `/api/clip/${tag()}/${key}?${Date.now()}`;
+    await new Promise((res) => { audio.onended = audio.onerror = audio.onpause = res; audio.play().catch(res); });
+    row.classList.remove('on');
+    if (me !== playing) return;
+    await new Promise((res) => setTimeout(res, 350));
+    if (me !== playing) return;
+  }
+  playing = 0;
+  refresh();
+}
+(async () => {
+  try { data = await (await fetch('/api/status')).json(); }
+  catch { return say('Open this page through the recorder: python3 tools/record_voice.py', true); }
+  $('voice').append(...data.voices.map((v) => el('option', { value: v, textContent: v[0].toUpperCase() + v.slice(1) })));
+  const pick = () => { $('voice').value = localStorage.getItem('voice-' + tag()) || PICK[tag()]; };
+  pick();
+  $('voice').onchange = () => localStorage.setItem('voice-' + tag(), $('voice').value);
+  $('tag').onchange = () => { playing = 0; audio.pause(); pick(); refresh(); };
+  $('vibe').value = localStorage.getItem('voice-vibe') || VIBE;
+  $('vibe').onchange = () => localStorage.setItem('voice-vibe', $('vibe').value);
+  let group;
+  for (const { key, group: g, text } of data.phrases) {
+    if (g !== group) document.querySelector('main').append(el('h2', { textContent: group = g }));
+    const note = el('small'), play = el('button', { textContent: '▶', ariaLabel: `Play ${text}`, onclick: () => listen([key]) }),
+      rec = el('button', { onclick: async () => { if (await record([key])) listen([key]); } }),
+      row = el('div', { className: 'row' }, el('span', { textContent: text }), note, play, rec);
+    rows[key] = { row, note, play, rec };
+    document.querySelector('main').append(row);
+  }
+  $('sample').onclick = async () => { if (await record(SAMPLE)) listen(SAMPLE); };
+  $('all').onclick = () => record(data.phrases.map((p) => p.key).filter((k) => !clips()[k]));
+  $('stop').onclick = () => { stopping = true; playing = 0; audio.pause(); refresh(); };
+  $('listen').onclick = () => listen(data.phrases.map((p) => p.key).filter((k) => clips()[k]));
+  $('use').onclick = async () => {
+    try { await post('/api/use', { tag: tag() }); say('In the game on this computer. Open /abc-balloon-pop.html here to try it.'); }
+    catch (e) { say(e.message, true); }
+  };
+  say(data.key ? 'API key found. Start with "Try 5 lines".' : 'No API key saved yet.', !data.key);
+  refresh();
+})();
+</script>
+</html>
