@@ -1,7 +1,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ABC Balloon Pop</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap">
+<meta name="theme-color" content="#f8f7f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balloon Pop">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link id="fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap">
 <style>
   /* Layout: one full-screen sheet of drawing paper. Sky scribble on top, balloons float in the
      middle, the basket sits on a strip of grass at the bottom. Single look on purpose: it is a
@@ -95,6 +101,8 @@
   .opt { font: inherit; color: var(--ink); min-width: 48px; min-height: 48px; padding: 4px 14px; cursor: pointer;
     background: var(--paper); border: 3px solid var(--ink); border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px; }
   .opt[aria-pressed="true"] { background: var(--sun); }
+  #offline { color: var(--ink-soft); font-size: 18px; }
+  #offline:empty { display: none; }
   #done { background: var(--go); color: #fff; font-size: 24px; align-self: center; padding-inline: 34px; }
 
   /* ----- refresh: the plane warning and the grown-ups code ----- */
@@ -181,6 +189,7 @@
         <button class="opt" id="refresh" title="Get the newest version of the game">↻ Refresh</button>
         <button class="opt" id="done">Done</button>
       </div>
+      <div id="offline" role="status"></div>
     </div>
   </div>
 </div>
@@ -722,18 +731,65 @@
     else { dots.classList.add('wrong'); await sleep(400); dots.classList.remove('wrong'); }
     typed = ''; busy = false; showDots();
   }
-  // Download fresh copies past the browser's cache first, and only then reload: with no internet
-  // the game that's already open keeps working. (Don't clear `caches` here: every game on this
-  // site shares them, so that would delete the other games' offline copies.)
+  /* ---------- offline: keep the whole game on this device (sw.js hands it back) ---------- */
+  // Every game on this site shares one set of caches, so only ever touch this one.
+  const CACHE = 'abc-balloon-pop';
+  // Not on this computer's own test server, where saved voices would hide new recordings.
+  const canSave = 'serviceWorker' in navigator && 'caches' in window &&
+    (location.hostname !== 'localhost' || /[?&]offline/.test(location.search));
+  const PAGES = ['./', 'abc-balloon-pop.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
+  const VOICES = ['f', 'm'].flatMap(v => ['json', 'mp3'].map(e => `voice-${v}.${e}?v=${VOICE_VERSION}`));
+  const full = f => new URL(f, location.href.split('?')[0]).href;
+  async function download(url) {
+    const r = await fetch(url, { cache: 'reload' });
+    if (!r.ok) throw new Error(r.status);
+    const body = await r.blob(); // all of it, before anything saved is replaced
+    return [url, new Response(body, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })];
+  }
+  // Downloads everything first and only then replaces what's saved, so a lost connection halfway
+  // leaves the old copy whole. Voices already saved are kept unless `all`.
+  async function saveOffline(all) {
+    const cache = await caches.open(CACHE);
+    const want = [...PAGES, ...VOICES].map(full), get = [];
+    for (const url of want) if (all || !VOICES.some(v => full(v) === url) || !await cache.match(url)) get.push(url);
+    const fresh = await Promise.all(get.map(download));
+    for (const [url, r] of fresh) await cache.put(url, r);
+    // Old voices go last. The fonts live elsewhere, and the game still works without them.
+    for (const req of await cache.keys())
+      if (req.url.startsWith(location.origin) && !want.includes(req.url)) await cache.delete(req);
+    try {
+      const css = $('fonts').href;
+      if (all || !await cache.match(css)) {
+        const [url, sheet] = await download(css);
+        const files = [...new Set((await sheet.clone().text()).match(/https:[^)'"]+/g) || [])];
+        for (const [u, r] of await Promise.all(files.map(download))) await cache.put(u, r);
+        await cache.put(url, sheet);
+      }
+    } catch (e) {}
+  }
+  async function keepOffline() {
+    if (!canSave) return;
+    const say = t => { $('offline').textContent = t; };
+    const ready = async () => {
+      if (!(await navigator.serviceWorker.getRegistration())?.active) return false;
+      const cache = await caches.open(CACHE);
+      return (await Promise.all([...PAGES, ...VOICES].map(f => cache.match(full(f))))).every(Boolean);
+    };
+    try {
+      say('Saving the game for offline play…');
+      await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      await saveOffline(false);
+    } catch (e) {}
+    say(await ready().catch(() => false) ? '✓ Ready to play offline' : 'Not saved for offline play yet. Open this page with internet.');
+  }
+
+  // Get everything again, then reload. With no internet nothing is lost.
   async function refreshGame() {
     $('guardMsg').textContent = 'Getting the newest version…';
-    const files = ['./', 'abc-balloon-pop.html', ...['json', 'mp3'].map(e => `voice-${S.voice}.${e}?v=${VOICE_VERSION}`)];
     try {
-      await Promise.all(files.map(async f => {
-        const r = await fetch(f, { cache: 'reload' });
-        if (!r.ok) throw new Error(r.status);
-        await r.arrayBuffer();
-      }));
+      if (canSave) await saveOffline(true);
+      else await Promise.all([...PAGES, ...VOICES].map(f => download(full(f))));
       location.replace('abc-balloon-pop.html?refresh=' + Date.now().toString(36));
       await sleep(10000);
     } catch (e) {
@@ -773,7 +829,7 @@
 
   /* ---------- boot: show a ready scene behind the start sheet ---------- */
   $('starN').textContent = S.stars;
-  loadVoice();
+  loadVoice().then(keepOffline); // the voice in use first, then the rest
   setupWord(pickWord());
   G.bx = G.cx;
   for (const b of G.balloons) { b.x = b.hx; b.y = b.hy; }
