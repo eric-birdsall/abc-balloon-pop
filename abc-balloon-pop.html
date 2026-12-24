@@ -28,7 +28,10 @@
   #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 
   /* ----- top bar ----- */
-  #stars { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex;
+  #home { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 46px; height: 46px;
+    border: 0; padding: 11px; background: #2a1641d9; color: var(--accent); border-radius: 50%; }
+  #home svg { display: block; width: 100%; height: 100%; }
+  #stars { position: absolute; left: calc(max(14px, env(safe-area-inset-left)) + 56px); top: max(12px, env(safe-area-inset-top)); display: flex;
     align-items: center; gap: 7px; height: 46px; padding: 0 16px 0 10px; box-sizing: border-box; background: #2a1641d9; border-radius: 23px;
     font-weight: 600; font-size: 25px; pointer-events: none; }
   #stars svg { width: 30px; height: 30px; }
@@ -43,10 +46,13 @@
     gap: 26px; padding-inline: 16px; z-index: 20; text-align: center; }
   #start { background: radial-gradient(#2a164180, #2a16418c); }
   h1 { margin: 0; font-weight: 700; font-size: clamp(46px, 13vw, 96px); line-height: .98; text-wrap: balance; text-shadow: 0 5px 0 #1a0c2c; }
-  #play { width: clamp(120px, 34vw, 180px); aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; background: var(--go);
-    box-shadow: 0 10px 0 #2c7430, 0 18px 30px #0006; animation: nudge 1.4s ease-in-out infinite; }
-  #play:active { transform: translateY(6px); box-shadow: 0 4px 0 #2c7430; }
-  #play svg { display: block; width: 100%; height: 100%; }
+  #modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 30px; }
+  .mode { width: clamp(136px, 38vw, 200px); padding: 0 0 12px; border: 0; border-radius: 30px; background: var(--c); color: #fff; font-weight: 600;
+    font-size: clamp(19px, 5.4vw, 26px); box-shadow: 0 9px 0 var(--d), 0 18px 30px #0006; animation: nudge 1.6s ease-in-out infinite; }
+  .mode + .mode { animation-delay: -.8s; }
+  .mode:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--d); }
+  .mode svg { display: block; width: 100%; }
+  @media (max-height: 480px) { #start { gap: 16px; } h1 { font-size: 46px; } .mode { width: 150px; font-size: 19px; } }
   @keyframes nudge { 50% { translate: 0 -8px; } }
   #settings { justify-content: safe center; overflow: auto; padding-block: 12px; background: #1a0c2ca6; }
   #panel { background: var(--panel); border: 1px solid var(--line); border-radius: 26px; padding: 20px 22px 22px; display: flex;
@@ -80,12 +86,15 @@
     #guard { width: min(720px, calc(100% - 24px)); padding: 14px 18px; }
     #guard form { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: center; }
   }
-  @media (prefers-reduced-motion: reduce) { #play, #stars.bump { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mode, #stars.bump { animation: none; } }
 </style>
 
 <div id="stage">
   <canvas id="view" tabindex="0" role="application" aria-label="Spell the word with balloons. Arrow keys choose a balloon, Space picks it up and ties it on, R says the word again."></canvas>
 
+  <button id="home" aria-label="Choose a game">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h12V10M10 19.500v-5h4v5"/></svg>
+  </button>
   <div id="stars" aria-label="Words spelled">
     <svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1.5-9 8.5 2.500 12L20 30 9.500 36 12 24 3 15.500 15 14z" fill="#ffd54a" stroke="#f0a92e" stroke-width="2.500" stroke-linejoin="round"/></svg>
     <span id="starN">0</span>
@@ -96,7 +105,17 @@
 
   <div id="start" class="sheet">
     <h1><span style="color:#ff7a6b">A</span><span style="color:#6bc5ff">B</span><span style="color:#8bdc4a">C</span> Balloon Pop</h1>
-    <button id="play" aria-label="Play"><svg viewBox="0 0 100 100"><path d="M40 29 L73 50 L40 71 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg></button>
+    <div id="modes">
+      <button class="mode" data-mode="spell" style="--c: #46a84a; --d: #2c7430"><svg viewBox="0 0 120 100" aria-hidden="true">
+        <g stroke="#fff" stroke-width="2.500" fill="none"><path d="M33 66q3 8 8 14M60 56v24M87 66q-3 8-8 14"/></g>
+        <ellipse cx="32" cy="46" rx="16" ry="19" fill="#ff5f57"/><ellipse cx="60" cy="35" rx="17" ry="20" fill="#ffd23d"/><ellipse cx="88" cy="46" rx="16" ry="19" fill="#4fb0ff"/>
+        <path d="M32 79h56l-5 18H37z" fill="#b9793b" stroke="#8f5726" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="#33264a" font-family="Fredoka, sans-serif" font-weight="600" font-size="24" text-anchor="middle"><text x="32" y="53">a</text><text x="60" y="43">b</text><text x="88" y="53">c</text></g></svg>Spell it</button>
+      <button class="mode" data-mode="read" style="--c: #3f86d8; --d: #28599a"><svg viewBox="0 0 120 100" aria-hidden="true">
+        <rect x="36" y="10" width="48" height="44" rx="9" fill="#fffaf0" stroke="#c8743c" stroke-width="5"/><text x="60" y="43" font-size="31" text-anchor="middle">🐱</text>
+        <g font-family="Fredoka, sans-serif" font-weight="600" font-size="17" text-anchor="middle"><rect x="6" y="67" width="32" height="24" rx="7" fill="#fffaf0"/><rect x="42" y="64" width="36" height="30" rx="8" fill="#ffd54a"/><rect x="82" y="67" width="32" height="24" rx="7" fill="#fffaf0"/>
+        <g fill="#33264a"><text x="22" y="85">bus</text><text x="60" y="85" font-size="20">cat</text><text x="98" y="85">hen</text></g></g></svg>Find the word</button>
+    </div>
   </div>
 
   <div id="settings" class="sheet" hidden>
@@ -106,7 +125,8 @@
         <button class="opt" data-v="f">Female</button>
         <button class="opt" data-v="m">Male</button>
       </div>
-      <div class="row" id="optLen"><b>Word length (grows by itself after 3 words)</b></div>
+      <div class="row" id="optLen"><b>Spell it: word length (grows by itself)</b></div>
+      <div class="row" id="optLook"><b>Find the word: how alike (grows by itself)</b></div>
       <div class="row" id="optSound"><b>Sound</b>
         <button class="opt" data-s="1">On</button>
         <button class="opt" data-s="0">Off</button>
@@ -155,6 +175,18 @@
     rainbow: '🌈', dolphin: '🐬', giraffe: '🦒', penguin: '🐧', octopus: '🐙', balloon: '🎈', chicken: '🐔', cupcake: '🧁',
     elephant: '🐘', dinosaur: '🦕', umbrella: '☂️', airplane: '✈️', mushroom: '🍄', kangaroo: '🦘', sandwich: '🥪', hedgehog: '🦔',
   };
+  // Real words that look like the picture's word, for the hard levels of "Find the word".
+  // tools/record_voice.py reads this list too, so every one gets recorded.
+  const ALIKE = Object.fromEntries(`
+    cat: car can cut cap | dog: dig dot log fog | sun: sum run bun sit | pig: big pin dig peg | bus: bug bun but | hat: hot hit ham
+    bee: bed see beep | cow: cot how now | fox: box fix fog | egg: leg beg peg | bed: bad red bet bee | car: cat can jar far
+    frog: fog from flag | duck: dock luck dunk | fish: dish wish fist | star: stir stay scar | moon: noon soon mood | cake: lake bake cave
+    bear: beak pear dear | tree: three free tray | boat: goat coat boot | ball: bell tall call | lion: line lime | milk: silk mill mint
+    apple: apply maple | house: mouse horse hose | horse: house hose | train: rain trail brain | mouse: house moose mouth
+    tiger: timer tired | snail: sail nail small | robot: robin root | whale: while wheel | rabbit: ribbon habit | flower: tower shower
+    monkey: donkey money | rocket: pocket locket | turtle: turkey tunnel | spider: slider spinner | carrot: parrot carpet | cookie: cooking cooler
+    `.split(/[|\n]/).map(l => l.trim()).filter(Boolean).map(l => [l.split(':')[0], l.split(': ')[1].split(' ')]));
+  const LOOKS = 5, RIGHT_PER_LEVEL = 3;
   const MIN_LEN = 3, MAX_LEN = 8, WORDS_PER_LEVEL = 3;
   const PRAISE = ['Great spelling!', 'You did it!', 'Super job!', 'Awesome!', 'Up, up and away!', 'Wow, look at it go!'];
   // Mini Games' balloon colours: [skin, darker shade for the knot and the letter tile]
@@ -163,9 +195,10 @@
 
   /* ---------- saved state ---------- */
   const KEY = 'abc-balloon-pop';
-  const S = { voice: 'f', sound: true, len: MIN_LEN, streak: 0, stars: 0, seen: false };
+  const S = { voice: 'f', sound: true, len: MIN_LEN, streak: 0, stars: 0, seen: false, look: 1, lookStreak: 0, lookMiss: 0, seenRead: false };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   S.len = clamp(S.len | 0, MIN_LEN, MAX_LEN);
+  S.look = clamp(S.look | 0, 1, LOOKS);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- sound ---------- */
@@ -239,7 +272,13 @@
     find: c => line(`Find the letter ${c.toUpperCase()}.`, 'find_' + c),
     ask: w => line(`Let's spell ${w}.`, 'ask_' + w),
     spells: w => line(`${w.toUpperCase().split('').join(', ')} spells ${w}!`, ...w.split('').map(c => 'l_' + c), 'spells_' + w),
-    praise: () => { const i = Math.floor(Math.random() * PRAISE.length); return line(PRAISE[i], 'praise' + i); },
+    word: w => line(w[0].toUpperCase() + w.slice(1) + '.', 'w_' + w),
+    pick: w => line(`Which word says ${w}?`, 'pick_' + w),
+    helloRead: line("Let's find the word!", 'hello_read'),
+    howRead: line('Tap the word that matches the picture.', 'how_read'),
+    levelupRead: line('Wow! Now the words look more alike!', 'levelup_read'),
+    praise: () => { const from = G.mode === 'read' ? 1 : 0, i = from + Math.floor(Math.random() * (PRAISE.length - from)); // the first is about spelling
+      return line(PRAISE[i], 'praise' + i); },
     hello: line("Let's spell with balloons!", 'hello'),
     how: line('Drag the balloons to the basket.', 'how'),
     levelup: line('Wow! Now the words get longer!', 'levelup'),
@@ -482,7 +521,7 @@
   function balloonModel(letter, color) {
     const g = new T.Group();
     mesh(skinGeo, skin(color[0]), 0, 0, 0, g).receiveShadow = false;
-    mesh(faceGeo, glyph(letter, true), 0, 0, 0, g, false).renderOrder = 1;
+    if (letter) mesh(faceGeo, glyph(letter, true), 0, 0, 0, g, false).renderOrder = 1;
     mesh(knotGeo, mat(color[1], .5), 0, -.545, 0, g);
     g.ring = mesh(ringGeo, ringMat, 0, -.02, 0, g, false);
     g.ring.visible = false;
@@ -517,6 +556,10 @@
     g.translate(0, 0, -d + b); // the front face is at z = 0
     return g;
   }
+  const picture = n => texture(n, n, g => {
+    g.font = `${n * .69}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; g.textBaseline = 'middle';
+    g.fillText(WORDS[G.word], n / 2, n * .54);
+  });
   const own = m => { m.own = true; return m; };
   function buildBasket() {
     toss(basket); toss(sign); tiles = [];
@@ -541,7 +584,7 @@
     mesh(cube, mat('#8f5726'), 0, -h + .05, -D / 2, basket).scale.set(w * .86, .08, D * .85);
     // letter tiles, like wooden alphabet blocks, on a plank
     const n2 = G.word.length, y = -(20 + G.s / 2 + 4) * U;
-    own(mesh(slab(n2 * s + .2, s + .12, .12, .1), mat('#e9d3a6'), 0, y, .1, basket));
+    own(mesh(slab(Math.max(n2, G.slots) * s + .2, s + .12, .12, .1), mat('#e9d3a6'), 0, y, .1, basket));
     const block = slab(s * .9, s * .9, .16, s * .16), face = new T.PlaneGeometry(s * .84, s * .84);
     for (let i = 0; i < n2; i++) {
       const g = new T.Group();
@@ -551,26 +594,59 @@
       g.block = g.children[0].material; g.ink = l.material; g.grow = 1;
       basket.add(g); tiles.push(g);
     }
+    basket.add(rider);
+    placeRider();
+    paintTiles();
+    if (G.mode === 'read') return; // its picture hangs in the sky instead
     // the word's picture on a wooden sign
     const p = G.pic * U;
     mesh(cube, mat('#a5682f', .9), 0, p * .2, -.12, sign).scale.set(p * .14, p * .75, .12);
     own(mesh(slab(p, p, .14, p * .16), mat('#c8743c', .8), 0, p * .8, 0, sign));
     own(mesh(slab(p * .86, p * .86, .06, p * .12), mat('#fffaf0'), 0, p * .8, .04, sign));
     if (sign.map) sign.map.dispose();
-    sign.map = texture(256, 256, g => { g.font = '176px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textBaseline = 'middle'; g.fillText(WORDS[G.word], 128, 138); });
+    sign.map = picture(256);
     own(mesh(new T.PlaneGeometry(p * .8, p * .8), new T.MeshBasicMaterial({ map: sign.map, transparent: true }), 0, p * .8, .055, sign, false));
-    basket.add(rider);
-    placeRider();
-    paintTiles();
   }
   function paintTiles() {
     tiles.forEach((g, i) => {
+      if (G.mode === 'read') { // blank until the right word is dropped in
+        g.visible = i < G.idx; g.next = false;
+        g.block.color.set(G.tileCols[i % 8][1]); g.ink.color.set('#ffffff');
+        return;
+      }
       const done = i < G.idx, next = i === G.idx && G.phase !== 'fly';
       const b = done && G.balloons.find(b => b.slot === i);
       g.next = next;
       g.block.color.set(b ? b.color[1] : next ? '#ffe27a' : '#fffaf0');
       g.ink.color.set(done ? '#ffffff' : next ? INK : '#a49bb0');
     });
+  }
+
+  /* ----- "Find the word": the big hanging picture, and word signs carried by balloons ----- */
+  const board = new T.Group();
+  scene.add(board);
+  function buildBoard(size) {
+    toss(board);
+    if (board.map) board.map.dispose();
+    const p = size * U;
+    own(mesh(slab(p, p, .16, p * .13), mat('#c8743c', .8), 0, 0, 0, board));
+    own(mesh(slab(p * .9, p * .9, .06, p * .1), mat('#fffaf0'), 0, 0, .04, board));
+    board.map = picture(512);
+    own(mesh(new T.PlaneGeometry(p * .88, p * .88), new T.MeshBasicMaterial({ map: board.map, transparent: true }), 0, 0, .055, board, false));
+    for (const x of [-.32, .32]) mesh(cube, stringMat, x * p, p / 2 + 5, -.08, board, false).scale.set(.035, 10, .035); // ropes, up out of sight
+  }
+  function wordSign(word, w, h, size) {
+    const g = new T.Group(), W3 = w * U, H3 = h * U;
+    own(mesh(slab(W3, H3, .16, H3 * .22), mat('#c8743c', .8), 0, 0, 0, g));
+    own(mesh(slab(W3 - H3 * .14, H3 * .86, .06, H3 * .17), new T.MeshStandardMaterial({ color: '#fffaf0', roughness: .6 }), 0, 0, .04, g));
+    const map = texture(1024, Math.round(1024 * h / w), c => {
+      c.font = `600 ${size / w * 1024}px Fredoka, "Arial Rounded MT Bold", sans-serif`;
+      c.fillStyle = INK; c.fillText(word, 512, c.canvas.height * .5 + size / w * 1024 * .25);
+    });
+    own(mesh(new T.PlaneGeometry(W3, H3), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }), 0, 0, .055, g, false));
+    g.map = map; g.face = g.children[1].material;
+    scene.add(g);
+    return g;
   }
 
   /* ----- the critter in the basket: a different one for every word ----- */
@@ -665,7 +741,10 @@
   /* ---------- game state ---------- */
   let W = 0, H = 0;
   const G = {
+    mode: 'spell',                       // spell | read ("Find the word")
     word: '', idx: 0, phase: 'idle',     // idle | play | fly
+    run: 0, talk: 0, nudges: 0,          // run changes when a round is replaced, talk when a new line starts
+    signs: [], choices: [], slots: 3, missed: false, tileCols: COLORS,
     balloons: [], misses: 0, used: {}, lastAct: 0, sel: null,
     // layout, in pixels
     s: 60, bw: 0, bh: 0, rim: 0, B: 80, Ba: 70, grass: 30, freeBottom: 0, lift: 12, pic: 60, cx: 0, top: 66,
@@ -685,10 +764,11 @@
   /* ---------- layout ---------- */
   function measure() {
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
-    const n = G.word.length || 3;
+    const read = G.mode === 'read', n = G.slots = read ? Math.max(...G.choices.map(w => w.length)) : G.word.length || 3; // no clue from the basket's size
     G.grass = clamp(H * .05, 22, 44);
     // the word's picture stands on the grass just left of the basket
     G.pic = clamp(Math.min(H * .13, W * (n > 5 ? .13 : .17)), 44, 120);
+    if (read) G.pic = -8;
     const pad = clamp(W * .07, 26, 56), edge = clamp(W * .04, 12, 32);
     G.s = clamp(Math.min((W - edge - pad - G.pic - 8) / n, H * .095), 24, 84);
     G.rim = 12;
@@ -704,6 +784,7 @@
   }
   // Spread the loose balloons over a jittered grid in the sky above the basket.
   function placeFree(instant) {
+    if (G.mode === 'read') return placeSigns(instant);
     const free = G.balloons.filter(b => b.state === 'free' || b.state === 'drag');
     const top = G.top, aw = W - 24, ah = Math.max(60, G.freeBottom - top);
     let B = 128, cols, rows;
@@ -723,6 +804,32 @@
       if (instant) { b.x = b.hx; b.y = b.hy; }
     });
   }
+  // Picture on top with the words under it: stacked on tall screens, in a row on wide ones.
+  // On a phone held sideways the picture goes to the left of the words.
+  function placeSigns(instant) {
+    if (G.phase === 'fly') return;
+    const bottom = G.byHome - G.Ba * 1.25, tall = W < H * .85, side = H < 480 && !tall, longest = G.slots;
+    const top = tall ? G.top : 14, room = bottom - top;
+    const p = side ? Math.min(room, W * .24) : Math.min(room * (tall ? .36 : .47), W * .56), px0 = side ? 24 + p / 2 : W / 2;
+    G.board = { x: px0, y: (side ? Math.max(top, 66) : top) + p / 2 + 4, size: side ? Math.min(p, bottom - 66) : p };
+    buildBoard(G.board.size);
+    const x0 = side ? p + 40 : 12, y0 = side ? 22 : top + p + 14, aw = W - x0 - (side ? 66 : 12), ah = bottom - y0;
+    const cw = tall ? aw : aw / 3, ch = tall ? ah / 3 : ah;
+    const h = clamp(ch * (tall ? .5 : .42), 34, 110), w = clamp(h * 3.4, 90, cw * (tall ? .72 : .92));
+    const size = Math.min(h * .74, w * .88 / (longest * .6));
+    G.B = clamp(ch * (tall ? .47 : side ? .36 : .46), 34, 118);
+    const old = G.signs;
+    G.signs = G.choices.map((word, i) => {
+      const was = old[i], g = wordSign(word, w, h, size);
+      if (was) removeSign(was);
+      const hx = x0 + (tall ? aw / 2 + (i - 1) * Math.min(18, aw * .04) : cw * (i + .5)), hy = y0 + (tall ? ch * (i + 1) : Math.min(ch, h + G.B * 1.25)) - h / 2 - 4;
+      const o = { word, g, w, h, hx, hy, x: was ? was.x : hx, y: was ? was.y : hy, state: 'free', no: 0, hint: false, ph: i * 2.1, k: 1, vy: 0 };
+      if (instant) { o.x = hx; o.y = hy; }
+      return o;
+    });
+    for (const b of G.balloons) b.sign = G.signs[b.si];
+  }
+  function removeSign(o) { scene.remove(o.g); o.g.map.dispose(); o.g.traverse(m => { if (m.own) m.geometry.dispose(); }); }
   const slotX = i => G.bx - G.word.length * G.s / 2 + (i + .5) * G.s;
 
   /* ---------- round setup ---------- */
@@ -732,10 +839,62 @@
       hint: false, no: 0, hop: 0, pop: 0 };
   }
   function removeBalloon(b) { scene.remove(b.el, b.str); b.str.geometry.dispose(); }
-  function clearBalloons() { G.balloons.forEach(removeBalloon); G.balloons = []; G.sel = null; }
+  function clearBalloons() {
+    G.balloons.forEach(removeBalloon); G.balloons = []; G.sel = null; letGo();
+    G.signs.forEach(removeSign); G.signs = [];
+  }
+  /* ----- choosing three words ----- */
+  // 1: nothing alike (cat, elephant, moon)   2: about as long, but other first and last letters   3: same first letter
+  // 4: one look-alike and one same first letter   5: two look-alikes (cat, car, cut)
+  function pickChoices(level) {
+    const all = Object.keys(WORDS), used = G.used['look' + level] || (G.used['look' + level] = []);
+    const near = (w, list) => shuffle(list).sort((a, b) => Math.abs(a.length - w.length) - Math.abs(b.length - w.length));
+    const sameStart = w => near(w, all.filter(v => v !== w && v[0] === w[0]));
+    const shared = (a, b) => [...new Set(a)].filter(c => b.includes(c)).length;
+    const others = {
+      1: w => {
+        const far = shuffle(all.filter(v => v[0] !== w[0] && Math.abs(v.length - w.length) >= 1 && shared(v, w) <= 1));
+        const a = far.find(v => v.length >= w.length + 3), b = far.find(v => a && v[0] !== a[0] && v.length < a.length - 1);
+        return a && b ? [a, b] : [];
+      },
+      2: w => {
+        const list = near(w, all.filter(v => v[0] !== w[0] && v.at(-1) !== w.at(-1) && Math.abs(v.length - w.length) <= 1 && !(ALIKE[w] || []).includes(v)));
+        const a = list[0];
+        return a ? [a, list.find(v => v !== a && v[0] !== a[0] && v.at(-1) !== a.at(-1))].filter(Boolean) : [];
+      },
+      3: w => sameStart(w).filter(v => !(ALIKE[w] || []).includes(v)).slice(0, 2),
+      4: w => { const a = shuffle([...(ALIKE[w] || [])])[0], b = sameStart(w).find(v => v !== a); return a && b ? [a, b] : []; },
+      5: w => shuffle([...(ALIKE[w] || [])]).slice(0, 2),
+    }[level];
+    const len = [0, 4, 4, 5, 6, 8][level]; // longest picture word at this level
+    let pool = shuffle(all.filter(w => w.length <= len && w !== G.word));
+    pool = [...pool.filter(w => !used.includes(w)), ...pool.filter(w => used.includes(w))];
+    for (const w of pool) {
+      const o = others(w);
+      if (o.length < 2) continue;
+      if (used.includes(w)) used.length = 0;
+      used.push(w);
+      return { word: w, choices: shuffle([w, ...o]) };
+    }
+  }
+  function setupRead({ word, choices }) {
+    clearBalloons();
+    G.word = word; G.choices = choices; G.idx = 0; G.misses = 0; G.missed = false; G.nudges = 0;
+    G.tileCols = shuffle(COLORS.slice());
+    G.phase = 'idle';
+    measure();
+    nextRider();
+    G.balloons = choices.flatMap((_, i) => [-1, 1].map(side => Object.assign(makeBalloon('', G.tileCols[i]), { si: i, side, z: -.1 })));
+    placeSigns(true);
+    for (const o of G.signs) o.y = H + o.h * 2 + rnd(0, H * .25); // the signs float up from below
+    for (const b of G.balloons) { b.x = b.sign.x + b.side * b.sign.w * .36; b.y = b.sign.y - G.B; }
+    G.bxT = G.cx; G.bx = -G.bw; G.by = G.byHome; G.vy = 0;
+    board.drop = 1;
+    setHint(false);
+  }
   function setupWord(w) {
     clearBalloons();
-    G.word = w; G.idx = 0; G.misses = 0;
+    G.word = w; G.idx = 0; G.misses = 0; board.visible = false;
     measure();
     nextRider();
     // letters of the word plus a few that are not in it
@@ -752,17 +911,57 @@
   function markNext() { paintTiles(); setHint(false); }
   function setHint(on) {
     const want = G.word[G.idx];
-    for (const b of G.balloons) b.hint = on && b.state === 'free' && b.letter === want;
+    for (const o of G.signs) o.hint = on && o.state === 'free' && o.word === G.word;
+    for (const b of G.balloons) b.hint = on && b.state === 'free' && (b.sign ? b.sign.hint : b.letter === want);
   }
   async function startRound(intro) {
-    G.phase = 'idle';
-    setupWord(pickWord());
+    const run = ++G.run, read = G.mode === 'read';
+    G.phase = 'idle'; G.onGone = null;
+    if (read) setupRead(pickChoices(S.look)); else setupWord(pickWord());
+    const fresh = () => run === G.run && G.phase === 'play' && !G.idx;
     await sleep(900);
+    if (run !== G.run) return;
     G.phase = 'play'; G.lastAct = performance.now();
+    const talk = ++G.talk;
     if (intro) await say(intro);
-    if (G.phase !== 'play' || G.idx) return;
-    await say(L.ask(G.word));
-    if (!S.seen && G.phase === 'play' && !G.idx) { S.seen = true; save(); say(L.how); }
+    if (!fresh() || talk !== G.talk) return;
+    await say(read ? L.pick(G.word) : L.ask(G.word));
+    if (!fresh() || talk !== G.talk) return;
+    if (read && !S.seenRead) { S.seenRead = true; save(); say(L.howRead); }
+    if (!read && !S.seen) { S.seen = true; save(); say(L.how); }
+  }
+
+  /* ---------- "Find the word": choosing a sign ---------- */
+  function signAt(x, y) {
+    return G.signs.find(o => o.state === 'free' && Math.abs(x - o.x) < o.w / 2 + 8 && y < o.y + o.h / 2 + 8 && y > o.y - o.h / 2 - G.B * 1.2);
+  }
+  async function choose(o) {
+    if (G.phase !== 'play' || o.state !== 'free') return;
+    audio();
+    const run = G.run, talk = ++G.talk;
+    G.lastAct = performance.now();
+    if (o.word === G.word) {
+      G.phase = 'fly'; o.state = 'taken'; G.sel = null;
+      setHint(false); hush();
+      sfx.tie(); act('Wave', 1300);
+      await sleep(620);
+      if (run !== G.run) return;
+      // the sign becomes letter blocks on the basket, and its balloons are tied to the rim
+      o.g.visible = false;
+      G.idx = G.word.length;
+      paintTiles();
+      tiles.forEach(t => { t.grow = 1.35; });
+      for (const b of G.balloons) if (b.sign === o) { b.sign = null; b.state = 'held'; b.slot = b.side < 0 ? 0 : G.word.length - 1; }
+      confetti(px(G.bx), py(G.by + G.rim), G.tileCols.map(c => c[0]), 24, 1.1);
+      liftOff();
+    } else {
+      // gentle: the sign wobbles, says what it is, and the question is asked again
+      o.no = 1; G.missed = true;
+      sfx.back();
+      if (++G.misses >= 2) setHint(true);
+      await say(L.word(o.word));
+      if (run === G.run && talk === G.talk && G.phase === 'play') say(L.pick(G.word));
+    }
   }
 
   /* ---------- dragging and tapping ---------- */
@@ -777,8 +976,15 @@
   }
   canvas.addEventListener('pointerdown', e => {
     if (G.phase !== 'play') return;
-    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = balloonAt(x, y);
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     letGo(); G.sel = null;
+    if (G.mode === 'read') {
+      const o = signAt(x, y), q = G.board;
+      if (o) choose(o);
+      else if (y > G.by - G.Ba || Math.hypot(x - q.x, y - q.y) < q.size * .72) again();
+      return;
+    }
+    const b = balloonAt(x, y);
     if (b) return grab(b, e);
     if (y > G.by && x > G.bx - G.bw / 2 - G.pic - 20 && x < G.bx + G.bw / 2 + 10) again();
   });
@@ -837,32 +1043,40 @@
   }
   function pop(b) {
     b.state = 'gone'; b.pop = .001; b.str.visible = false;
+    if (b.sign) b.sign.state = 'fall';
     sfx.pop();
     confetti(px(b.x), py(b.y), [b.color[0], b.color[1], '#ffffff'], 14, clamp(G.B * U, .7, 1.4));
   }
   async function liftOff() {
     G.phase = 'fly';
     markNext();
-    const w = G.word;
+    const w = G.word, run = G.run;
     const held = G.balloons.filter(b => b.state === 'held').sort((a, b) => a.slot - b.slot);
     await sleep(800);
+    if (run !== G.run) return;
     // read the word back, bouncing each letter and its balloon as it is named
     await say(L.spells(w), i => {
       tiles.forEach((t, j) => { if (i >= w.length || j === i) t.grow = 1.4; });
       if (held[i]) held[i].hop = 1;
     });
-    for (const b of G.balloons.filter(b => b.state === 'free')) { pop(b); await sleep(170); }
+    for (const b of G.balloons.filter(b => b.state === 'free')) { if (run !== G.run) return; pop(b); await sleep(170); }
+    if (run !== G.run) return;
     sfx.lift();
     act('Wave', 60000);
     G.vy = -40;
-    S.stars++; S.streak++;
+    S.stars++;
     $('starN').textContent = S.stars;
     $('stars').classList.remove('bump'); void $('stars').offsetWidth; $('stars').classList.add('bump');
     let intro = null;
-    if (S.streak >= WORDS_PER_LEVEL && S.len < MAX_LEN) { S.len++; S.streak = 0; intro = L.levelup; syncSettings(); }
+    if (G.mode === 'read') {
+      // three right on the first try makes it harder; two hard ones in a row quietly makes it easier
+      if (G.missed) { S.lookStreak = 0; if (++S.lookMiss >= 2 && S.look > 1) { S.look--; S.lookMiss = 0; } }
+      else { S.lookMiss = 0; if (++S.lookStreak >= RIGHT_PER_LEVEL && S.look < LOOKS) { S.look++; S.lookStreak = 0; intro = L.levelupRead; } }
+    } else if (++S.streak >= WORDS_PER_LEVEL && S.len < MAX_LEN) { S.len++; S.streak = 0; intro = L.levelup; }
+    syncSettings();
     save();
     await Promise.all([say(L.praise()), new Promise(res => { G.onGone = res; })]);
-    startRound(intro);
+    if (run === G.run) startRound(intro);
   }
 
   /* ---------- frame loop ---------- */
@@ -888,6 +1102,26 @@
       g.position.y = g.home + (g.next && !calm ? Math.abs(Math.sin(t * 3)) * .09 : 0);
       g.position.z = .22 + (g.grow - 1) * .8;
     }
+    board.visible = G.mode === 'read' && !!G.board;
+    if (board.visible) {
+      board.drop = (board.drop || 0) * Math.exp(-dt * 4);
+      board.position.set(px(G.board.x), py(G.board.y) + board.drop * 6, 0);
+      board.rotation.z = calm ? 0 : Math.sin(t * .9) * .018;
+    }
+    for (const o of G.signs) {
+      const z = o.state === 'taken' ? .6 : 0;
+      if (o.state === 'free') {
+        o.x += (o.hx + Math.cos(t * .7 + o.ph) * 3 - o.x) * k * .6; o.y += (o.hy + Math.sin(t * 1.1 + o.ph) * 4 - o.y) * k * .6;
+      } else if (o.state === 'taken') {
+        o.x += (G.bx - o.x) * k; o.y += (G.by + G.rim + 24 + G.s / 2 - o.y) * k; o.k += (Math.min(1, G.s * 1.1 / o.h) - o.k) * k;
+      } else { o.vy += 1500 * dt; o.y += o.vy * dt; o.g.visible = o.y < H + o.h * 2; }
+      o.no = Math.max(0, o.no - dt * 2);
+      const pulse = o.hint && !calm ? 1 + .05 * (.5 - .5 * Math.cos(t * 7)) : 1, f = (CAM_Z - z) / CAM_Z;
+      o.g.position.set(px(o.x) * f, CAM_Y + (py(o.y) - CAM_Y) * f, z);
+      o.g.scale.setScalar(o.k * pulse * f * (o === G.sel ? 1.06 : 1));
+      o.g.rotation.z = Math.sin(o.no * Math.PI * 4) * .13 * o.no + (o.state === 'fall' ? o.vy * .0004 : 0);
+      o.g.face.color.set(o.hint || o === G.sel || o.state === 'taken' ? '#ffe27a' : '#fffaf0');
+    }
     const rimY = py(G.by + G.rim), zBack = -BASKET_D;
     for (const b of G.balloons) {
       if (b.state === 'gone') {
@@ -896,7 +1130,10 @@
       }
       const bob = Math.sin(t * b.sp + b.ph);
       let tsc = b.state === 'drag' || (b === G.sel && G.held) ? 1.12 : 1, tz = b.state === 'drag' ? .7 : b.z;
-      if (b.state === 'free') {
+      if (b.state === 'free' && b.sign) {
+        const kk = 1 - Math.exp(-dt * 14);
+        b.x += (b.sign.x + b.side * b.sign.w * .36 + bob * 2 - b.x) * kk; b.y += (b.sign.y - b.sign.h / 2 - G.B * .72 + bob * 2 - b.y) * kk;
+      } else if (b.state === 'free') {
         b.x += (b.hx + Math.cos(t * b.sp * .6 + b.ph) * 5 - b.x) * k * .6;
         b.y += (b.hy + bob * 7 - b.y) * k * .6;
       } else if (b.state === 'held') {
@@ -915,18 +1152,25 @@
       b.el.scale.setScalar(size * f);
       const tilt = Math.sin(b.no * Math.PI * 4) * .28 * b.no;
       b.el.rotation.set(0, Math.cos(t * b.sp * .8 + b.ph) * .12, bob * .04 + tilt);
-      b.el.ring.visible = b === G.sel || b.hint;
+      b.el.ring.visible = !b.sign && (b === G.sel || b.hint);
       // string: tied to the basket rim, or a short loose tail
       const ky = y - .59 * size * f, kx = x + Math.sin(b.el.rotation.z) * .59 * size;
       if (b.state === 'held') {
         const ex = px(slotX(b.slot) + sway);
         drawString(b.str, kx, ky, z, (kx + ex) / 2 + bob * .04, (ky + rimY) / 2 - .06, ex, rimY, zBack);
+      } else if (b.sign) {
+        const ex = px(b.sign.x + b.side * b.sign.w * .36), ey = py(b.sign.y - b.sign.h * .46);
+        drawString(b.str, kx, ky, z, (kx + ex) / 2 + bob * .03, (ky + ey) / 2, ex, ey, z);
       } else {
         const len = size * .5;
         drawString(b.str, kx, ky, z, kx + bob * .14, ky - len * .5, kx - bob * .06, ky - len, z);
       }
     }
-    if (G.phase === 'play' && now - G.lastAct > 9000) { setHint(true); G.lastAct = now; }
+    if (G.phase === 'play' && !screenUp() && now - G.lastAct > (G.mode === 'read' ? 12000 : 9000)) {
+      G.lastAct = now;
+      // here a hint gives the answer away, so ask once more first
+      if (G.mode === 'read' && !G.nudges++) say(L.pick(G.word)); else setHint(true);
+    }
     if (who) who.mixer.update(dt);
     if (!calm) clouds.forEach((c, i) => { c.position.x += dt * (.25 + i * .04); if (c.position.x > 60) c.position.x = -60; });
     stepConfetti(dt);
@@ -938,6 +1182,7 @@
   /* ---------- keyboard and Xbox controller ---------- */
   // Stick / D-pad / arrows choose a balloon. A / Space picks it up (and says its letter); again ties it on.
   // B / Escape lets go, X or Y / R says the word again, Menu opens settings.
+  // In "Find the word" the stick chooses a sign and A picks it.
   // On a screen with buttons the stick moves between them, A presses, B closes.
   function letGo() { G.held = false; }
   // the closest item in a direction, from a list of {x, y}
@@ -960,7 +1205,7 @@
     }
     if (G.phase !== 'play') return;
     G.lastAct = performance.now();
-    const free = G.balloons.filter(b => b.state === 'free');
+    const read = G.mode === 'read', free = (read ? G.signs : G.balloons).filter(b => b.state === 'free');
     if (!free.length) return;
     if (!free.includes(G.sel)) { letGo(); G.sel = toward(free, { x: W / 2, y: -1 }, 0, 1) || free[0]; return; }
     if (G.held && dy > 0) return tieSelected();
@@ -972,12 +1217,12 @@
     if (box) {
       const el = document.activeElement;
       if (el && box.contains(el) && el.matches('button')) el.click(); else steer(0, 1);
-      if (box.id === 'start') $('play').click();
       return;
     }
     if (G.phase !== 'play') return;
     G.lastAct = performance.now();
     if (!G.sel || G.sel.state !== 'free') return steer(0, 1);
+    if (G.mode === 'read') return choose(G.sel);
     if (G.held) return tieSelected();
     G.held = true; audio(); sfx.pick(); say(L.letter(G.sel.letter));
   }
@@ -1006,7 +1251,7 @@
     const d = DIRS[e.key];
     if (d) { e.preventDefault(); steer(...d); }
     else if (e.repeat) return;
-    else if (e.key === ' ' || e.key === 'Enter') { if (!screenUp() && document.activeElement !== $('gear')) { e.preventDefault(); press1(); } }
+    else if (e.key === ' ' || e.key === 'Enter') { if (!screenUp() && !document.activeElement.matches('#gear, #home')) { e.preventDefault(); press1(); } }
     else if (e.key === 'r' && !screenUp()) again();
     else if (e.key === 'Escape' && !guard.open) back(); // the guard closes itself
   });
@@ -1031,10 +1276,12 @@
   /* ---------- controls ---------- */
   const again = () => {
     if (G.phase !== 'play') return;
-    G.lastAct = performance.now();
+    G.lastAct = performance.now(); G.talk++;
+    if (G.mode === 'read') return void say(L.pick(G.word));
     say(line(`Let's spell ${G.word}. Find the letter ${G.word[G.idx].toUpperCase()}.`, 'ask_' + G.word, 'find_' + G.word[G.idx]));
   };
   function syncSettings() {
+    for (const el of $('optLook').querySelectorAll('.opt')) el.setAttribute('aria-pressed', +el.dataset.k === S.look);
     for (const el of $('optVoice').querySelectorAll('.opt')) el.setAttribute('aria-pressed', el.dataset.v === S.voice);
     for (const el of $('optLen').querySelectorAll('.opt')) el.setAttribute('aria-pressed', +el.dataset.n === S.len);
     for (const el of $('optSound').querySelectorAll('.opt')) el.setAttribute('aria-pressed', (el.dataset.s === '1') === S.sound);
@@ -1044,15 +1291,21 @@
     el.className = 'opt'; el.dataset.n = n; el.textContent = n;
     $('optLen').appendChild(el);
   }
+  for (let n = 1; n <= LOOKS; n++) {
+    const el = document.createElement('button');
+    el.className = 'opt'; el.dataset.k = n; el.textContent = n;
+    $('optLook').appendChild(el);
+  }
   let lenChanged = false;
   $('settings').addEventListener('click', async e => {
     const el = e.target.closest('.opt'); if (!el) return;
     if (el.dataset.v) { S.voice = el.dataset.v; syncSettings(); await loadVoice(); say(L.hello); }
-    else if (el.dataset.n) { lenChanged = lenChanged || +el.dataset.n !== S.len; S.len = +el.dataset.n; S.streak = 0; }
+    else if (el.dataset.n) { lenChanged = lenChanged || (G.mode === 'spell' && +el.dataset.n !== S.len); S.len = +el.dataset.n; S.streak = 0; }
+    else if (el.dataset.k) { lenChanged = lenChanged || (G.mode === 'read' && +el.dataset.k !== S.look); S.look = +el.dataset.k; S.lookStreak = S.lookMiss = 0; }
     else if (el.dataset.s) { S.sound = el.dataset.s === '1'; if (!S.sound) hush(); }
     else if (el.id === 'done') {
       $('settings').hidden = true; canvas.focus();
-      if (lenChanged && G.phase !== 'fly' && started) { hush(); startRound(); }
+      if (lenChanged && G.phase !== 'fly' && $('start').hidden) { hush(); startRound(); }
       lenChanged = false;
     }
     save(); syncSettings();
@@ -1151,15 +1404,23 @@
   });
   if (/[?&]refresh=/.test(location.search)) history.replaceState(null, '', location.pathname);
 
-  let started = false;
-  $('play').addEventListener('click', async () => {
-    if (started) return;
-    started = true;
+  let starting = false;
+  async function begin(mode) {
+    if (starting) return;
+    starting = true;
     audio();
+    G.mode = mode;
     $('start').hidden = true;
     canvas.focus();
     await Promise.race([loadVoice(), sleep(2500)]);
-    startRound(L.hello);
+    starting = false;
+    startRound(mode === 'read' ? L.helloRead : L.hello);
+  }
+  for (const el of document.querySelectorAll('.mode')) el.addEventListener('click', () => begin(el.dataset.mode));
+  $('home').addEventListener('click', () => {
+    if (starting) return;
+    G.run++; G.talk++; G.phase = 'idle'; letGo(); hush();
+    $('start').hidden = false;
   });
 
   let resizeT = 0;
@@ -1181,6 +1442,6 @@
   for (const b of G.balloons) { b.x = b.hx; b.y = b.hy; }
   requestAnimationFrame(frame);
   Promise.all([loadVoice(), loadCritters()]).then(keepOffline); // what this round needs first, then the rest
-  if (location.hostname === 'localhost') window.game = { G, S, T, scene, renderer, tryAttach, startRound, setupWord, measure, placeFree, critters }; // for testing
+  if (location.hostname === 'localhost') window.game = { G, S, T, scene, renderer, tryAttach, startRound, choose, pickChoices, setupRead, begin, ALIKE, WORDS, L, setupWord, measure, placeFree, critters }; // for testing
 </script>
 </html>

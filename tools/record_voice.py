@@ -26,6 +26,9 @@ VOICES = {"alloy", "ash", "ballad", "cedar", "coral", "echo", "fable", "marin", 
 SR = 24000  # the API's pcm format: 24 kHz, 16-bit, mono
 TRIES = 3
 WORDS = re.search(r'WORDS = """(.*?)"""', (ROOT / "tools/make_voice.py").read_text(), re.S)[1].split()
+# the look-alike words in "Find the word"
+ALIKE = re.search(r"const ALIKE = .*?`(.*?)`", (ROOT / "abc-balloon-pop.html").read_text(), re.S)[1]
+LOOK_WORDS = sorted(set(WORDS) | {w for part in re.split(r"[|\n]", ALIKE) if ":" in part for w in part.split(":")[1].split()})
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 
@@ -50,6 +53,13 @@ def phrases():
     for w in WORDS:
         p[f"spells_{w}"] = ("Spells", f"spells {w}!",
                             "This finishes a sentence such as 'C, A, T, spells cat!', so don't sound like you're starting a new one.")
+    p["hello_read"] = ("Find the word", "Let's find the word!", "")
+    p["how_read"] = ("Find the word", "Tap the word that matches the picture.", "")
+    p["levelup_read"] = ("Find the word", "Wow! Now the words look more alike!", "")
+    for w in WORDS:
+        p[f"pick_{w}"] = ("Which word says…", f"Which word says {w}?", f"Say the word '{w}' especially clearly.")
+    for w in LOOK_WORDS:
+        p[f"w_{w}"] = ("Words by themselves", f"{w.capitalize()}.", f"Say only the single word '{w}', clearly.")
     return p
 
 
